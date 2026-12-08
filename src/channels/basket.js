@@ -222,6 +222,7 @@ export class BasketChannel {
         case 'block': say('pbp', pick([`CONTRE de ${ev.name} !`, `${ev.name} renvoie le tir de ${ev.victim} !`]), 3, 3000); if (this.sound) this.sound.surge(0.9, 2); break;
         case 'foul': whistle(1); say('pbp', `Faute de ${ev.name} sur ${ev.victim}${ev.andOne ? ', et le panier compte !' : `, ${ev.shots} lancers francs.`}`, 2, 4000); if (ev.fouls >= 4) say('cons', `Attention, c'est déjà sa ${ev.fouls}e faute.`, 1, 6000); break;
         case 'ft': if (Math.random() < 0.6 || !ev.made) say('pbp', ev.made ? `Lancer franc réussi.` : `Lancer franc manqué.`, 1, 3000); break;
+        case 'turnover': whistle(1); say('pbp', ev.how === 'marcher' ? `Marcher, ${ev.name} ! Ballon rendu.` : ev.how === 'passage en force' ? `Passage en force de ${ev.name} !` : ev.how === 'sortie' ? `${ev.name} sort des limites, perte de balle.` : `Passe perdue de ${ev.name}.`, 2, 3500); break;
         case 'shotclock': whistle(1); say('pbp', 'Violation des vingt-quatre secondes !', 2, 3000); break;
         case 'drive': if (!voice.busy() && Math.random() < 0.4) say('pbp', `${ev.name} attaque le cercle...`, 1, 2000); break;
         case 'quarter_end':

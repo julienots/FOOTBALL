@@ -181,9 +181,13 @@ export class BasketMatch {
   // positions d'attaque placée (repère : panier attaqué en +x)
   spots(team) {
     const d = this.dir(team);
-    const S = [[HOOP_X - 7.3, 0], [HOOP_X - 5.6, 5.0], [HOOP_X - 5.6, -5.0], [HOOP_X - 0.6, 6.95], [HOOP_X - 2.2, -1.8]];
+    // meneur, deux ailiers et un shooteur dans le coin derrière la ligne à 3 points, un intérieur au poste
     const t = this.tick * 0.01;
-    return S.map(([x, y], i) => [(x + Math.sin(t + i * 2) * 0.8) * d, (y + Math.cos(t * 1.3 + i) * 0.8) * d]);
+    return [[0, 7.4], [0.72, 7.5], [-0.72, 7.5], [1.48, 7.05], [-0.9, 2.6]].map(([ang, r], i) => {
+      const a = ang + Math.sin(t + i * 2) * (i === 4 ? 0.35 : 0.09);
+      const rr = r + Math.cos(t * 1.3 + i) * (i === 4 ? 0.6 : 0.25);
+      return [(HOOP_X - Math.cos(a) * rr) * d, Math.sin(a) * rr * d];
+    });
   }
 
   positionDefense() {
@@ -224,7 +228,7 @@ export class BasketMatch {
     // interceptions sur le porteur
     for (const o of this.teams[1 - team].players) {
       if (o.cd > 0 || hyp(o.x - p.x, o.y - p.y) > 1.1) continue;
-      if (rng.chance(0.0007 * (o.d.def / 75))) {
+      if (rng.chance(0.00028 * (o.d.def / 75))) {
         this.stats[o.team].stl++; this.stats[team].to++;
         this.emit('steal', { team: o.team, name: o.d.short, victim: p.d.short });
         this.give(o); this.phase = 'advance'; this.phaseT = 0; this.shotClock = 24; p.cd = 1;
@@ -250,9 +254,17 @@ export class BasketMatch {
       if (dist < 1.6) { this.shoot(p, a.ins > 80 && a.height > 1.95 && rng.chance(0.6) ? 'dunk' : 'layup'); p.drive = null; }
       return;
     }
+    // perte de balle (marcher, passe dans le vide, sortie, passage en force)
+    if (rng.chance(0.011 + Math.max(0, 75 - a.ins) / 4000)) {
+      const kinds = ['marcher', 'passe perdue', 'sortie', 'passage en force'];
+      this.stats[team].to++;
+      this.emit('turnover', { team, name: a.short, how: rng.pick(kinds) });
+      this.inbound(1 - team, 'side');
+      return;
+    }
     const urgency = this.shotClock < 5 ? 0.5 : 0;
     const three = dist > 6.75;
-    const shootQ = (three ? a.tp + 8 : a.mid) / 100 * clamp(open / 2.5, 0.3, 1.3) + urgency - (dist > 8 ? 0.4 : 0);
+    const shootQ = (three ? (a.tp + 8) * 1.02 : a.mid) / 100 * clamp(open / 2.1, 0.3, 1.3) + urgency - (dist > 8.2 ? 0.4 : 0);
     const driveQ = a.ins / 100 * (open > 1.6 ? 1 : 0.7) * (dist < 9 ? 1 : 0.6) + rng.next() * 0.2;
     const r = rng.next();
     if (this.phaseT > 1.5 && shootQ > 0.5 + r * 0.3) { this.shoot(p, three ? 'three' : 'jumper'); return; }
@@ -282,7 +294,7 @@ export class BasketMatch {
       const t = clamp(((o.x - p.x) * dx + (o.y - p.y) * dy) / (dist * dist), 0, 1);
       if (t < 0.15 || t > 0.9) continue;
       const perp = hyp(o.x - (p.x + dx * t), o.y - (p.y + dy * t));
-      if (perp < 0.6 && rng.chance(0.1 * o.d.def / 80)) { b.flight.steal = o; b.flight.T = T * t; b.flight.x1 = o.x; b.flight.y1 = o.y; break; }
+      if (perp < 0.6 && rng.chance(0.045 * o.d.def / 80)) { b.flight.steal = o; b.flight.T = T * t; b.flight.x1 = o.x; b.flight.y1 = o.y; break; }
     }
     this.lastPasser = p;
     this.prevPhase = this.phase === 'inbound' ? 'advance' : this.phase;
@@ -302,13 +314,13 @@ export class BasketMatch {
     let pct;
     if (kind === 'dunk') pct = 0.9;
     else if (kind === 'layup') pct = 0.5 + a.ins / 400;
-    else if (kind === 'three') pct = 0.12 + a.tp / 340;
+    else if (kind === 'three') pct = 0.15 + a.tp / 330;
     else pct = 0.22 + a.mid / 300 - dist * 0.012;
     pct *= clamp(0.65 + open * 0.17, 0.6, 1.1);
     // contre ?
     const blocked = open < 1.2 && kind !== 'three' && rng.chance(0.06 + def.d.def / 1500 + (def.d.height - a.height) * 0.15);
     // faute sur le tir ?
-    const fouled = open < 1.3 && rng.chance(kind === 'dunk' || kind === 'layup' ? 0.16 : 0.06);
+    const fouled = open < 1.4 && rng.chance(kind === 'dunk' || kind === 'layup' ? 0.32 : kind === 'three' ? 0.03 : 0.11);
     const made = !blocked && rng.chance(clamp(pct, 0.05, 0.95));
     this.stats[team].fga++; if (pts === 3) this.stats[team].tpa++;
     p.act = kind === 'dunk' ? BACT.DUNK : BACT.SHOOT; p.actT = kind === 'dunk' ? 0.9 : 0.7;
