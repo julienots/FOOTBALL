@@ -286,7 +286,7 @@ const P = {
 export const PRODUCT_OF = {
   VOLTA: 'can', 'AUTO LUMINA': 'car', CRISPYMAX: 'bag', 'BANQUE HORIZON': 'card', 'NEO MOBILE 5G': 'phone', AQUAPURA: 'bottle', 'KAPPA FIT': 'shoe',
   'PIZZA ROMA EXPRESS': 'pizza', 'GLACE POLAR': 'icecream', 'STARLINE AIR': 'plane', 'MÉGABOX GAMES': 'controller', 'BURGER KAISER': 'burger',
-  'ASSURANCE ÉGIDE': 'shield', 'PARIS+': 'coins', 'TENNIS+': 'ball', 'MOTEUR+': 'racecar', 'FOOT+ 2': 'trophy', SOLARIX: 'panel',
+  'ASSURANCE ÉGIDE': 'shield', 'PARIS+': 'coins', 'TENNIS+': 'ball', 'MOTEUR+': 'racecar', 'VÉLO+': 'trophy', 'FOOT+ 2': 'trophy', SOLARIX: 'panel',
 };
 
 const FLAT = new Set(['pizza', 'card', 'panel', 'coins']);

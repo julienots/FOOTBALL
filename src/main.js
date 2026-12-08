@@ -1,4 +1,4 @@
-// Sport TV IA : application "télévision" avec trois chaînes de sport.
+// Sport TV IA : application "télévision" avec huit chaînes (foot, basket, tennis, moteur, vélo, info, généraliste).
 import * as THREE from 'three';
 import { Capacitor } from '@capacitor/core';
 import { getWorld } from './data/world.js';
@@ -11,6 +11,7 @@ import { InfoChannel } from './channels/info.js';
 import { Foot2Channel } from './channels/foot2.js';
 import { TennisChannel } from './channels/tennis.js';
 import { RacingChannel } from './channels/racing.js';
+import { CyclingChannel } from './channels/cycling.js';
 import { GeneralChannel } from './channels/general.js';
 import { initAudio, zap, setMasterVolume, sting, resumeAudio } from './audio/audio.js';
 import { voice } from './audio/voice.js';
@@ -54,7 +55,7 @@ class App {
     this.tvRoot.appendChild(this.loader);
     this.channels = [new FootChannel(this), new BasketChannel(this), new InfoChannel(this)];
     this.channels.splice(1, 0, new Foot2Channel(this, 2));
-    this.channels.splice(3, 0, new TennisChannel(this, 4), new RacingChannel(this, 5));
+    this.channels.splice(3, 0, new TennisChannel(this, 4), new RacingChannel(this, 5), new CyclingChannel(this, 6));
     this.channels.push(new GeneralChannel(this, 7));
     this.channels.forEach((c, i) => (c.num = i + 1));
     this.current = null;

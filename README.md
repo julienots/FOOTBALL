@@ -9,11 +9,25 @@ commentateurs, le public et même les pubs.
 | N° | Chaîne | Contenu |
 |----|--------|---------|
 | 1 | **FOOT+** | Football 24h/24 : Ligue Élite (16 clubs), Coupe Nationale, Coupe des Nations (16 sélections), Supercoupe |
-| 2 | **BASKET+** | Un match de Ligue Pro de basket chaque heure |
-| 3 | **SPORT 24 INFO** | Journal des sports en continu : scores en direct, résultats, classements, buteurs, programme |
+| 2 | **FOOT+ 2** | La deuxième chaîne du foot : Coupe des Champions et grandes nations |
+| 3 | **BASKET+** | Un match de Ligue Pro de basket chaque heure |
+| 4 | **TENNIS+** | Un match de tennis toutes les deux heures |
+| 5 | **MOTEUR+** | Un Grand Prix automobile chaque heure |
+| 6 | **VÉLO+** | Le Grand Tour d'Azuria : une étape en direct chaque heure (21 étapes, maillots, classement général) |
+| 7 | **SPORT 24 INFO** | Journal des sports en continu : scores en direct, résultats, classements, buteurs, programme |
+| 8 | **ÉTOILE** | Chaîne généraliste : journal, jeux, magazine sport, météo |
 
 ## Ce qui est simulé
 
+- **VÉLO+, cyclisme sur route** : 126 coureurs inventés (18 équipes de 7 : leaders, grimpeurs,
+  puncheurs, sprinteurs, poissons-pilotes, rouleurs, équipiers) avec leur puissance au seuil
+  (W/kg), leur poids, leur pointe de vitesse et leur réserve d'énergie. La course est calculée
+  avec la vraie physique du vélo (pente, résistance de l'air, aspiration dans les roues,
+  virages en descente) : échappée et poursuite du peloton, relais des équipiers, attaques des
+  favoris dans les cols, coureurs lâchés, trains de sprint, crevaisons et chutes. 21 étapes
+  (plaine, accidentée, montagne) avec profils, cols classés, flamme rouge et arche d'arrivée ;
+  réalisation moto, hélicoptère et caméra d'arrivée ; classements général, par points,
+  de la montagne et des jeunes (maillots jaune, vert, à pois et blanc).
 - **Matchs joués par IA, en temps réel** : 22 joueurs autonomes (placement tactique, pressing,
   marquage, appels en profondeur, passes, dribbles, centres, tirs, têtes, tacles, fautes,
   hors-jeu, cartons, penaltys, corners, coups francs avec mur, remplacements, fatigue),
@@ -59,6 +73,9 @@ npm run build        # build web
 npx cap sync android # copie dans le projet Android
 cd android && ./gradlew assembleDebug
 ```
+
+Tests de réalisme : `node scripts/realism-test.mjs 40 1` (football) et
+`node scripts/cycling-test.mjs` (cyclisme).
 
 Paramètres d'URL utiles pour tester dans le navigateur : `?autostart&ch=1` (chaîne),
 `&offset=30` (avancer l'horloge de 30 min), `&speed=3` (matchs de 30 min), `&q=low`.

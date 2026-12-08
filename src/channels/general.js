@@ -130,7 +130,7 @@ export class GeneralChannel {
 
   // Magazine sportif : rubriques de 45 s (données lues au moment de la diffusion)
   makeMag(p) {
-    const kinds = ['res', 'table', 'debat', 'scorers', 'next', 'tennis', 'moteur', 'prono', 'live'];
+    const kinds = ['res', 'table', 'debat', 'scorers', 'next', 'tennis', 'moteur', 'velo', 'prono', 'live'];
     const segs = []; let t = 0;
     segs.push({ type: 'open', t: 0, dur: 14 }); t = 14;
     let k = new RNG('mag-' + p.seed).int(0, kinds.length - 1);
@@ -537,7 +537,7 @@ export class GeneralChannel {
     }
     if (!graphic) {
       const v = this.ensureView();
-      if (this.wallKey !== s.type + s.t) { this.wallKey = s.type + s.t; this.drawNewsWall(v, null, s.type === 'open' || s.type === 'bye' ? 'LE MAG' : ({ res: 'RÉSULTATS', table: 'CLASSEMENT', debat: 'LE DÉBAT', scorers: 'BUTEURS', next: 'L\'AFFICHE', tennis: 'TENNIS', moteur: 'MOTEUR', prono: 'LE PRONO', live: 'EN DIRECT' }[s.type] || 'SPORT')); }
+      if (this.wallKey !== s.type + s.t) { this.wallKey = s.type + s.t; this.drawNewsWall(v, null, s.type === 'open' || s.type === 'bye' ? 'LE MAG' : ({ res: 'RÉSULTATS', table: 'CLASSEMENT', debat: 'LE DÉBAT', scorers: 'BUTEURS', next: 'L\'AFFICHE', tennis: 'TENNIS', moteur: 'MOTEUR', velo: 'VÉLO', prono: 'LE PRONO', live: 'EN DIRECT' }[s.type] || 'SPORT')); }
       const shot = s.type === 'open' ? (lt < 4 ? 'wide' : lt < 9 ? 'p0' : 'p1') : s.type === 'debat' ? pickBy(['p0', 'p1', 'wide', 'p0', 'p1', 'side'], Math.floor(lt / 6)) : lt < 5 ? 'p0' : 'p1';
       const talk = shot === 'p1' ? 1 : 0;
       v.render(dt, { shot, talk });
@@ -564,6 +564,7 @@ export class GeneralChannel {
       say('cons', `${a.name} a l'effectif pour, mais la saison est encore longue.`);
     } else if (s.type === 'next') say('pbp', 'L\'affiche à ne pas manquer, c\'est en direct sur Foot plus. Voici le programme de vos chaînes.');
     else if (s.type === 'tennis') { const tn = this.app.channels.find(c => c.id === 'tennis'); const m = tn?.matchup?.(tn.slotAt(this.app.now()).slot + 1); if (m) say('pbp', `Au tennis, prochain match sur Tennis plus : ${m.p1.name} face à ${m.p2.name}, au ${m.tournament}.`); }
+    else if (s.type === 'velo') { const vc = this.app.channels.find(c => c.id === 'cycling'); const st = vc?.stageOf?.(vc.slotAt(this.app.now()).slot); if (st) say('pbp', `Sur Vélo plus, le Grand Tour d'Azuria continue avec la ${st.num}e étape, ${st.from} – ${st.to}, ${st.totalKm} kilomètres.`); }
     else if (s.type === 'moteur') say('pbp', 'Sur Moteur plus, un Grand Prix chaque heure ! Les pilotes sont prêts pour la prochaine course.');
     else if (s.type === 'prono' && T) { const a = T[r.int(0, 5)].team; say('pbp', `Didier, ton prono de la semaine ?`); say('cons', `Je vois bien une victoire de ${a.name}. Et n'oubliez pas, vous pouvez parier avec de l'argent fictif dans l'onglet Paris !`); }
     else if (s.type === 'live') say('pbp', 'Voici les scores en direct sur nos chaînes.');
@@ -582,6 +583,7 @@ export class GeneralChannel {
       return box(s.type === 'live' ? '🔴 EN DIRECT' : '📺 SUR VOS CHAÎNES', rows);
     }
     if (s.type === 'tennis') { const tn = this.app.channels.find(c => c.id === 'tennis'); const sl = tn?.slotAt(this.app.now()); const ms = sl ? [0, 1, 2].map(i => ({ m: tn.matchup(sl.slot + i), at: sl.start + i * 7200000 + 300000 })) : []; return box('🎾 TENNIS+', ms.map(({ m, at }) => `<div class="js-r"><b>${fmtTime(at)}</b><span class="js-t">${esc(m.p1.name)} – ${esc(m.p2.name)}</span><small>${esc(m.tournament)} · ${esc(m.round)}</small></div>`).join('')); }
+    if (s.type === 'velo') { const vc = this.app.channels.find(c => c.id === 'cycling'); const sl = vc?.slotAt(this.app.now()); return box('🚴 VÉLO+', sl ? [0, 1, 2].map(i => { const st = vc.stageOf(sl.slot + i); return `<div class="js-r"><b>${fmtTime(sl.start + i * 3600000 + 240000)}</b><span class="js-t">Étape ${st.num} · ${esc(st.name)}</span><small>${st.totalKm} km</small></div>`; }).join('') : ''); }
     if (s.type === 'moteur') { const rc = this.app.channels.find(c => c.id === 'racing'); return box('🏎️ MOTEUR+', `<div class="js-r"><span class="js-t">Un Grand Prix toutes les heures</span></div>${rc?.epg ? '<div class="js-r"><span class="js-t">Départ des courses à l\'heure pile</span></div>' : ''}`); }
     if (s.type === 'prono' && T) return box('🎯 LE PRONO', `<div class="js-r"><span class="js-t">Victoire de</span><b>${esc(T[new RNG('ms-' + s.t + this.prog.seed).int(0, 5)].team.name)}</b></div><div class="js-r"><small>Pariez avec de l'argent fictif dans l'onglet Paris</small></div>`);
     return box('LE MAG', 'Chargement…');

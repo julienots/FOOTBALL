@@ -116,6 +116,12 @@ export const SPOTS = [
     music: { tempo: 160, key: 57, melody: [0, 0, 12, 0, 10, 0, 12, 15], bass: [0, 0, 0, 3], lead: 'sawtooth' },
   },
   {
+    brand: 'VÉLO+', dur: 15, bg: 'linear-gradient(135deg, #ffc400, #1a237e)', fg: '#ffffff', icon: '🚴', anim: 'fly', promo: true,
+    scenes: ['Le Grand Tour d\'Azuria', 'Cols, sprints, échappées', 'Une étape chaque heure', 'VÉLO+ · La course en direct'],
+    vo: ['Les cols, les sprints, les échappées : le Grand Tour d\'Azuria, une étape chaque heure, sur Vélo plus !'],
+    music: { tempo: 128, key: 60, melody: [0, 4, 7, 12, 7, 4, 9, 7], bass: [0, 5, 7, 0], lead: 'triangle' },
+  },
+  {
     brand: 'FOOT+ 2', dur: 15, bg: 'linear-gradient(135deg, #004d40, #00897b)', fg: '#ffffff', icon: '🏆', anim: 'spin', promo: true,
     scenes: ['La Coupe des Champions', 'Les meilleurs clubs', 'Les grandes nations', 'FOOT+ 2 · L\'autre chaîne du foot'],
     vo: ['La Coupe des Champions et les grands matchs internationaux, en direct sur Foot plus deux !'],
