@@ -9,6 +9,7 @@ import { canvasTex } from '../football/stadium.js';
 import { sampleCourse, STEP } from './data.js';
 import { CDT } from './engine.js';
 import { RNG, clamp } from '../core/rng.js';
+import { Peloton3D } from './rider.js';
 
 const RW = 3.4; // demi-largeur de route
 const OFFS = [-160, -70, -30, -12, -6, -RW - 0.6, RW + 0.6, 6, 12, 30, 70, 160]; // colonnes du terrain
@@ -41,7 +42,7 @@ export class CyclingView {
     this.stage = info.stage; this.C = info.course; this.riders = info.riders;
     const C = this.C, P = C.pts, type = this.stage.type;
     const scene = (this.scene = new THREE.Scene());
-    const sky = new Sky(); sky.scale.setScalar(9000);
+    const sky = new Sky(); sky.scale.setScalar(8000); this.sky = sky;
     const u = sky.material.uniforms; u.turbidity.value = type === 'montagne' ? 2.5 : 5; u.rayleigh.value = 1.3; u.mieCoefficient.value = 0.004;
     u.sunPosition.value.setFromSphericalCoords(1, THREE.MathUtils.degToRad(50), THREE.MathUtils.degToRad(140));
     scene.add(sky);
@@ -286,29 +287,8 @@ export class CyclingView {
     const N = this.riders.length;
     this.N = N;
     const std = (c, r = 0.6, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-    const mk = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, n); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); return im; };
-    const frameGeo = mergeGeometries([
-      new THREE.CylinderGeometry(0.018, 0.018, 0.62, 5).rotateX(Math.PI / 2).rotateX(-0.12).translate(0, 0.72, 0.02), // tube horizontal
-      new THREE.CylinderGeometry(0.022, 0.022, 0.6, 5).rotateX(0.95).translate(0, 0.52, 0.18), // tube diagonal
-      new THREE.CylinderGeometry(0.018, 0.018, 0.5, 5).rotateX(-0.3).translate(0, 0.55, -0.23), // tube de selle
-      new THREE.CylinderGeometry(0.014, 0.014, 0.42, 5).rotateX(Math.PI / 2).translate(0, 0.34, -0.2), // bases
-      new THREE.CylinderGeometry(0.016, 0.016, 0.42, 5).rotateX(0.35).translate(0, 0.53, 0.48), // fourche
-      new THREE.BoxGeometry(0.42, 0.025, 0.04).translate(0, 0.86, 0.5), // cintre
-      new THREE.BoxGeometry(0.12, 0.03, 0.26).translate(0, 0.93, -0.28), // selle
-    ].map(g => g.toNonIndexed()));
-    this.mFrame = mk(frameGeo, std(0xffffff, 0.35, 0.4), N);
-    this.mWheel = mk(new THREE.TorusGeometry(0.33, 0.022, 6, 22).rotateY(Math.PI / 2), std(0x151515, 0.7), 2 * N);
-    this.mRim = mk(new THREE.CylinderGeometry(0.3, 0.3, 0.012, 16).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.3, metalness: 0.6, transparent: true, opacity: 0.35 }), 2 * N);
-    this.mTorso = mk(new THREE.CapsuleGeometry(0.15, 0.32, 4, 10).scale(1.15, 1, 0.72).translate(0, 0.31, 0), std(0xffffff, 0.55), N);
-    this.mShorts = mk(new THREE.CapsuleGeometry(0.14, 0.12, 4, 10).rotateZ(Math.PI / 2).scale(1, 1, 1.3), std(0x111111, 0.6), N);
-    this.mHead = mk(new THREE.SphereGeometry(0.105, 10, 8), std(0xd9a07a, 0.7), N);
-    this.mHelmet = mk(new THREE.SphereGeometry(0.135, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(1, 0.85, 1.35), std(0xffffff, 0.3, 0.1), N);
-    this.mArm = mk(new THREE.CylinderGeometry(0.04, 0.035, 1, 6).translate(0, 0.5, 0), std(0xffffff, 0.6), 2 * N);
-    this.mThigh = mk(new THREE.CylinderGeometry(0.065, 0.05, 1, 6).translate(0, 0.5, 0), std(0x111111, 0.6), 2 * N);
-    this.mShin = mk(new THREE.CylinderGeometry(0.045, 0.035, 1, 6).translate(0, 0.5, 0), std(0xd9a07a, 0.7), 2 * N);
-    this.mNum = null;
+    this.pel = new Peloton3D(scene, this.riders, quality);
     this.phase = this.riders.map((r, i) => (i * 2.399) % 6.283);
-    this.skin = ['#e8b48f', '#d9a07a', '#c68a62', '#8d5a3b', '#f0c5a3', '#a8714d'].map(c => new THREE.Color(c));
     this.jerseys = {};
     this.applyColors({});
     // ---------- Véhicules de course ----------
@@ -354,16 +334,7 @@ export class CyclingView {
     if (jerseys.polka) special[jerseys.polka] = ['#ffffff', '#d50000'];
     if (jerseys.green) special[jerseys.green] = ['#2e9d3a', '#2e9d3a'];
     if (jerseys.yellow) special[jerseys.yellow] = ['#ffd400', '#ffd400'];
-    const c = new THREE.Color();
-    this.riders.forEach((r, i) => {
-      const sp = special[r.id];
-      c.set(sp ? sp[0] : r.colors[0]); this.mTorso.setColorAt(i, c); this.mArm.setColorAt(2 * i, c); this.mArm.setColorAt(2 * i + 1, c);
-      c.set(sp ? sp[1] : r.colors[1]); this.mHelmet.setColorAt(i, c);
-      c.set(r.colors[1] === '#ffffff' || r.colors[1] === '#f5f5f5' ? r.colors[0] : r.colors[1]); this.mFrame.setColorAt(i, c);
-      const sk = this.skin[(r.num * 7) % this.skin.length];
-      this.mHead.setColorAt(i, sk); this.mShin.setColorAt(2 * i, sk); this.mShin.setColorAt(2 * i + 1, sk);
-    });
-    for (const m of [this.mTorso, this.mArm, this.mHelmet, this.mFrame, this.mHead, this.mShin]) m.instanceColor.needsUpdate = true;
+    this.pel.colors(special);
   }
 
   // position sur la route : abscisse s, décalage latéral lat
@@ -388,82 +359,31 @@ export class CyclingView {
     this.t += dt;
     const extra = Math.max(0, Math.min(CDT, (st.target ?? sim.wall) - sim.wall + CDT));
     const pose = {};
-    const grp = new THREE.Group(); // repère du coureur (réutilisé)
-    const M = this._M || (this._M = new THREE.Matrix4()), L = this._L || (this._L = new THREE.Matrix4()), T4 = this._T4 || (this._T4 = new THREE.Matrix4()), L4 = this._L4 || (this._L4 = new THREE.Matrix4());
-    const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-    const Hh = v3(0, 0, 0), Kn = v3(0, 0, 0), Ft = v3(0, 0, 0), Sh = v3(0, 0, 0), Hd = v3(0, 0, 0), tmpA = v3(0, 0, 0), tmpB = v3(0, 0, 0);
-    const qBody = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
-    const scl = new THREE.Vector3(1, 1, 1);
-    const hide = new THREE.Matrix4().makeScale(0, 0, 0);
-    const R = sim.R;
+    const R = sim.R, pel = this.pel;
     const camPos = this.camera.position;
+    const ps = this._ps || (this._ps = { phase: 0, wheel: 0, stand: false, sprint: false, tops: false });
     for (let i = 0; i < R.length; i++) {
       const r = R[i];
-      const fin = r.fin && r.s > this.C.len + 140;
-      if (fin) {
-        for (const m of [this.mFrame, this.mTorso, this.mShorts, this.mHead, this.mHelmet]) m.setMatrixAt(i, hide);
-        for (const m of [this.mWheel, this.mRim, this.mArm, this.mThigh, this.mShin]) { m.setMatrixAt(2 * i, hide); m.setMatrixAt(2 * i + 1, hide); }
-        continue;
-      }
+      if (r.fin && r.s > this.C.len + 140) { pel.hideRider(i); continue; }
       const sv = r.s + (r.fin ? Math.max(0, r.v) * extra * 0.5 : r.v * extra);
       this.poseAt(sv, r.lat, pose);
       const pitch = -Math.atan(pose.g / 100);
-      const lean = clamp(-(sim.C.pts[Math.min(sim.C.N - 1, Math.floor(clamp(sv, 0, this.C.len) / STEP))].k) * r.v * r.v / 9.81, -0.5, 0.5);
-      // rider loin de la caméra : pédalage simplifié
-      const dist2 = (pose.x - camPos.x) ** 2 + (pose.z - camPos.z) ** 2;
-      const stand = r.stand;
-      const rock = stand ? Math.sin(this.phase[i]) * 0.12 : 0;
-      e.set(pitch, pose.yaw, lean + rock);
-      qBody.setFromEuler(e);
-      M.compose(tmpA.set(pose.x, pose.y, pose.z), qBody, scl);
-      // pédalage : cadence ~ vitesse
-      const cad = r.v < 0.5 ? 0 : clamp(r.v / 0.62, 6, (r.mode === 'sprint' ? 12.5 : 10.5));
-      if (r.pw > 30 || r.v > 15) this.phase[i] += cad * dt * (r.pw > 30 ? 1 : 0);
-      const ph = this.phase[i];
-      const wheelRot = (r.s / 0.33) % 6.283;
-      this.mFrame.setMatrixAt(i, M);
-      for (let w = 0; w < 2; w++) {
-        L.makeRotationX(wheelRot); L.setPosition(0, 0.34, w ? 0.5 : -0.5);
-        const W = T4.multiplyMatrices(M, L);
-        this.mWheel.setMatrixAt(2 * i + w, W); this.mRim.setMatrixAt(2 * i + w, W);
-      }
-      // squelette simplifié en repère local
-      const hipY = stand ? 1.02 : 0.95, hipZ = stand ? -0.08 : -0.22;
-      const shZ = stand ? 0.32 : 0.36, shY = stand ? 1.33 : (r.mode === 'sprint' ? 1.2 : 1.25);
-      Hh.set(0, hipY, hipZ); Sh.set(0, shY, shZ);
-      // torse
-      const tor = L4;
-      const dirT = tmpB.subVectors(Sh, Hh); const lenT = dirT.length();
-      tor.compose(Hh, new THREE.Quaternion().setFromUnitVectors(UP, dirT.clone().normalize()), new THREE.Vector3(1, lenT / 0.58, 1));
-      this.mTorso.setMatrixAt(i, T4.multiplyMatrices(M, tor));
-      const sh = L4.compose(v3(0, hipY - 0.02, hipZ + 0.02), new THREE.Quaternion(), scl);
-      this.mShorts.setMatrixAt(i, T4.multiplyMatrices(M, sh));
-      Hd.set(0, shY + 0.13, shZ + 0.12);
-      const hm = L4.compose(Hd, new THREE.Quaternion(), scl);
-      this.mHead.setMatrixAt(i, T4.multiplyMatrices(M, hm));
-      const hl = L4.compose(v3(0, shY + 0.17, shZ + 0.1), new THREE.Quaternion().setFromAxisAngle(v3(1, 0, 0), 0.25), scl);
-      this.mHelmet.setMatrixAt(i, T4.multiplyMatrices(M, hl));
-      // bras et jambes : en monde, via des points locaux transformés
-      const far = dist2 > 400 * 400;
-      for (let sd = 0; sd < 2; sd++) {
-        const x = sd ? 0.13 : -0.13;
-        // bras : épaule → cintre
-        const a = v3(x * 1.2, shY - 0.03, shZ).applyMatrix4(M), b = v3(x * 1.5, 0.88, 0.5).applyMatrix4(M);
-        this.seg(this.mArm, 2 * i + sd, a, b, 1);
-        // jambes : hanche → genou → pédale (cinématique inverse à deux segments)
-        const ang = ph + (sd ? Math.PI : 0);
-        Ft.set(x * 0.8, 0.34 + Math.sin(ang) * 0.17, Math.cos(ang) * 0.17);
-        const hip = v3(x * 0.75, hipY - 0.04, hipZ);
-        const dy = Ft.y - hip.y, dz = Ft.z - hip.z; const d = Math.min(L1 + L2 - 0.01, Math.hypot(dy, dz));
-        const base = Math.atan2(dz, dy);
-        const k = far ? 0.5 : Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
-        Kn.set(hip.x, hip.y + Math.cos(base + k) * L1, hip.z + Math.sin(base + k) * L1);
-        const hw = hip.clone().applyMatrix4(M), kw = Kn.clone().applyMatrix4(M), fw = Ft.clone().applyMatrix4(M);
-        this.seg(this.mThigh, 2 * i + sd, hw, kw, 1);
-        this.seg(this.mShin, 2 * i + sd, kw, fw, 1);
-      }
+      const k = sim.C.pts[Math.min(sim.C.N - 1, Math.floor(clamp(sv, 0, this.C.len) / STEP))].k;
+      const lean = clamp(-k * r.v * r.v / 9.81, -0.5, 0.5); // inclinaison dans les virages
+      // cadence de pédalage : 85-100 tr/min, plus haute en sprint ; roue libre en descente rapide
+      const coast = r.pw < 40 && r.v > 12;
+      const cad = r.v < 0.5 ? 0 : (r.mode === 'sprint' ? 115 : pose.g > 5 ? 82 : 92) / 60 * Math.PI * 2;
+      if (!coast) this.phase[i] += cad * dt;
+      else this.phase[i] = this.phase[i] * 0.9 + (Math.PI * 0.0) * 0.1; // manivelles à l'horizontale
+      // loin de la caméra : mise à jour une image sur deux (même rendu, moins de calcul)
+      const d2 = (pose.x - camPos.x) ** 2 + (pose.z - camPos.z) ** 2;
+      if (d2 > 250 * 250 && (this.frame + i) % 2) continue;
+      ps.phase = this.phase[i]; ps.wheel = -(sv / 0.336) % (Math.PI * 2);
+      ps.stand = !!r.stand; ps.sprint = r.mode === 'sprint'; ps.tops = !r.stand && pose.g > 6 && r.mode === 'pack';
+      pel.update(i, pose.x, pose.y, pose.z, pose.yaw, pitch, lean, ps);
     }
-    for (const m of [this.mFrame, this.mWheel, this.mRim, this.mTorso, this.mShorts, this.mHead, this.mHelmet, this.mArm, this.mThigh, this.mShin]) m.instanceMatrix.needsUpdate = true;
+    this.frame = (this.frame || 0) + 1;
+    pel.flush();
     // ---------- Véhicules : autour de la tête de course et du groupe suivi ----------
     const groups = sim.groups || [];
     const head = groups[0] && groups[0].m[0];
@@ -484,6 +404,8 @@ export class CyclingView {
     }
     // ---------- Réalisation ----------
     this.direct(dt, sim, focus, st);
+    // le ciel suit la caméra (le parcours s'éloigne de plusieurs kilomètres de l'origine)
+    this.sky.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }
 
